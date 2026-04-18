@@ -21,7 +21,7 @@ enum CalcButton: String {
     case add = "+"
     case subtract = "-"
     case divide = "÷"
-    case mutliply = "x"
+    case multiply = "x"
     case equal = "="
     case clear = "AC"
     case decimal = "."
@@ -30,7 +30,7 @@ enum CalcButton: String {
 
     var buttonColor: Color {
         switch self {
-        case .add, .subtract, .mutliply, .divide, .equal:
+        case .add, .subtract, .multiply, .divide, .equal:
             return .orange
         case .clear, .negative, .percent:
             return Color(.lightGray)
@@ -52,7 +52,7 @@ struct ContentView: View {
 
     let buttons: [[CalcButton]] = [
         [.clear, .negative, .percent, .divide],
-        [.seven, .eight, .nine, .mutliply],
+        [.seven, .eight, .nine, .multiply],
         [.four, .five, .six, .subtract],
         [.one, .two, .three, .add],
         [.zero, .decimal, .equal],
@@ -102,7 +102,7 @@ struct ContentView: View {
 
     func didTap(button: CalcButton) {
         switch button {
-        case .add, .subtract, .mutliply, .divide, .equal:
+        case .add, .subtract, .multiply, .divide, .equal:
             if button == .add {
                 self.currentOperation = .add
                 self.runningNumber = Int(self.value) ?? 0
@@ -111,7 +111,7 @@ struct ContentView: View {
                 self.currentOperation = .subtract
                 self.runningNumber = Int(self.value) ?? 0
             }
-            else if button == .mutliply {
+            else if button == .multiply {
                 self.currentOperation = .multiply
                 self.runningNumber = Int(self.value) ?? 0
             }
@@ -126,7 +126,12 @@ struct ContentView: View {
                 case .add: self.value = "\(runningValue + currentValue)"
                 case .subtract: self.value = "\(runningValue - currentValue)"
                 case .multiply: self.value = "\(runningValue * currentValue)"
-                case .divide: self.value = "\(runningValue / currentValue)"
+                case .divide:
+                    if currentValue == 0 {
+                        self.value = "Error"
+                    } else {
+                        self.value = "\(runningValue / currentValue)"
+                    }
                 case .none:
                     break
                 }
@@ -137,11 +142,24 @@ struct ContentView: View {
             }
         case .clear:
             self.value = "0"
-        case .decimal, .negative, .percent:
+        case .negative:
+            if let currentValue = Int(self.value) {
+                self.value = "\(currentValue * -1)"
+            }
+        case .percent:
+            if let currentValue = Double(self.value) {
+                let result = currentValue / 100
+                if result.truncatingRemainder(dividingBy: 1) == 0 {
+                    self.value = "\(Int(result))"
+                } else {
+                    self.value = "\(result)"
+                }
+            }
+        case .decimal:
             break
         default:
             let number = button.rawValue
-            if self.value == "0" {
+            if self.value == "0" || self.value == "Error" {
                 value = number
             }
             else {
@@ -152,7 +170,8 @@ struct ContentView: View {
 
     func buttonWidth(item: CalcButton) -> CGFloat {
         if item == .zero {
-            return ((UIScreen.main.bounds.width - (4*12)) / 4) * 2
+            let baseWidth = (UIScreen.main.bounds.width - (5*12)) / 4
+            return baseWidth * 2 + 12
         }
         return (UIScreen.main.bounds.width - (5*12)) / 4
     }
